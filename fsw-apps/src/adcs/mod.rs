@@ -2,10 +2,20 @@
 //! timing. Hardware is reached by the task, through the `fsw-hal` traits.
 //!
 //! - [`sensors`]: reading checks.
+//! - [`sun`]: sun vector from the light sensors.
+//! - [`modes`]: mode logic.
+//! - [`control`]: control laws.
+//! - [`coils`]: splitting a throttle across the magnetorquer coils.
 //!
-//! This file holds only the module list and the types shared across files.
+//! Ported from `flight/apps/adcs` in the Python flight software. This file holds only the module
+//! list and the types shared across files.
 
+pub mod coils;
+pub mod control;
+pub mod math;
+pub mod modes;
 pub mod sensors;
+pub mod sun;
 
 use fsw_hal::Vec3;
 
@@ -17,6 +27,14 @@ pub enum Status {
     Ok = 0,
     GyroFail = 21,
     MagFail = 31,
+    /// Every light sensor failed to read.
+    SunNoReadings = 51,
+    /// Too few lit sensors to solve for all three axes.
+    SunNotEnoughReadings = 52,
+    /// No light sensor is lit.
+    SunEclipse = 53,
+    /// The sun vector solution was too short to normalise.
+    ZeroNorm = 61,
 }
 
 /// A checked sensor reading. A failed reading carries a zero vector.

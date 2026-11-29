@@ -19,14 +19,17 @@
 //! battery state) has one slot per reply type.
 
 pub mod clients;
+pub mod coils;
 pub mod fuel_gauge;
 pub mod imu;
+pub mod light;
 pub mod power_monitor;
 
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::Channel;
 use embassy_sync::signal::Signal;
-use fsw_hal::sensors::{BatteryReading, PowerReading};
+use fsw_hal::actuators::COILS;
+use fsw_hal::sensors::{BatteryReading, LIGHT_SENSORS, PowerReading};
 use fsw_hal::{SensorFault, Vec3};
 
 /// Where services write their replies to one task. One per task, shared by all of that task's
@@ -45,6 +48,12 @@ pub type PowerSlot = ReplySlot<Result<PowerReading, SensorFault>>;
 
 /// Reply slot for battery readings.
 pub type BatterySlot = ReplySlot<Result<BatteryReading, SensorFault>>;
+
+/// Reply slot for light sensor readings, indexed by [`fsw_hal::sensors::LightSensor`].
+pub type LuxSlot = ReplySlot<[Result<f32, SensorFault>; LIGHT_SENSORS]>;
+
+/// Reply slot for coil requests: which coils are available afterwards.
+pub type CoilSlot = ReplySlot<[bool; COILS]>;
 
 /// Requests waiting for a service. Room for one request per client is enough, since a client waits
 /// for each reply before sending again.
@@ -76,3 +85,25 @@ pub type MagChannel = Channel<CriticalSectionRawMutex, MagRequest, QUEUE_DEPTH>;
 /// One per rail: each power monitor serves its own channel.
 pub type PowerChannel = Channel<CriticalSectionRawMutex, PowerRequest, QUEUE_DEPTH>;
 pub type BatteryChannel = Channel<CriticalSectionRawMutex, BatteryRequest, QUEUE_DEPTH>;
+
+/// Ask for every light sensor's reading ([`fsw_hal::sensors::LightSensors`]), replied to in
+/// `reply`.
+pub struct LightRequest {
+    pub reply: &'static LuxSlot,
+}
+
+/// What a [`CoilRequest`] asks for ([`fsw_hal::actuators::Magnetorquers`]).
+pub enum CoilOp {
+    Available,
+    SetThrottles([f32; COILS]),
+    SetPower(bool),
+}
+
+/// Ask the coils to do `op`, replied to in `reply` with their availability afterwards.
+pub struct CoilRequest {
+    pub op: CoilOp,
+    pub reply: &'static CoilSlot,
+}
+
+pub type LightChannel = Channel<CriticalSectionRawMutex, LightRequest, QUEUE_DEPTH>;
+pub type CoilChannel = Channel<CriticalSectionRawMutex, CoilRequest, QUEUE_DEPTH>;
