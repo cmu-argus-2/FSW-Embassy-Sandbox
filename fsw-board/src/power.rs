@@ -24,7 +24,8 @@ pub struct BoardPower {
     _periph: Output<'static>,
     _gps: Output<'static>,
     _radio: Output<'static>,
-    _coils: Output<'static>,
+    /// `COIL_EN`, until [`Self::take_coil_enable`] hands it to the coil service.
+    coils: Option<Output<'static>>,
     /// `MAIN_PWR_RST`: high cuts main power to the MCU, so it is held low.
     _main_reset: Output<'static>,
     pub powered_up: PoweredUp,
@@ -50,9 +51,15 @@ impl BoardPower {
             _periph: periph,
             _gps: gps,
             _radio: radio,
-            _coils: coils,
+            coils: Some(coils),
             _main_reset: main_reset,
             powered_up: PoweredUp { _private: () },
         }
+    }
+
+    /// Hand over the coil enable line, still high, so the coil service can switch the coil drivers
+    /// off and on. `None` if it was already taken.
+    pub fn take_coil_enable(&mut self) -> Option<Output<'static>> {
+        self.coils.take()
     }
 }

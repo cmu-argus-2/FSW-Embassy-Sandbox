@@ -62,7 +62,7 @@ portable-atomic = { version = "1.5", features = ["critical-section"] }
 log = "0.4"
 embedded-sdmmc = "0.7.0"
 rtt-target = "0.6.2"
-defmt-embassy-usbserial = {version = "0.2.1", default-features = false, features = ["buffersize-64"] }
+defmt-embassy-usbserial = {version = "0.2.1", default-features = false, features = ["buffersize-1024"] }
 
 [profile.release]
 # Enable generation of debug symbols even on release builds

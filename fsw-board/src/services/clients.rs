@@ -7,11 +7,16 @@
 
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::Channel;
-use fsw_hal::sensors::{BatteryReading, FuelGauge, Gyro, Magnetometer, PowerMonitor, PowerReading};
+use fsw_hal::actuators::{COILS, Magnetorquers};
+use fsw_hal::sensors::{
+    BatteryReading, FuelGauge, Gyro, LIGHT_SENSORS, LightSensors, Magnetometer, PowerMonitor,
+    PowerReading,
+};
 use fsw_hal::{SensorFault, Vec3};
 
 use super::{
-    BatteryChannel, BatteryRequest, BatterySlot, GyroChannel, GyroRequest, MagChannel, MagRequest,
+    BatteryChannel, BatteryRequest, BatterySlot, CoilChannel, CoilOp, CoilRequest, CoilSlot,
+    GyroChannel, GyroRequest, LightChannel, LightRequest, LuxSlot, MagChannel, MagRequest,
     PowerChannel, PowerRequest, PowerSlot, QUEUE_DEPTH, ReplySlot, VecSlot,
 };
 
@@ -94,6 +99,63 @@ impl FuelGauge for FuelGaugeClient {
             BatteryRequest { reply: self.reply },
         )
         .await
+    }
+}
+
+/// A [`LightSensors`] that reads through whichever service serves the light channel.
+pub struct LightClient {
+    requests: &'static LightChannel,
+    reply: &'static LuxSlot,
+}
+
+impl LightClient {
+    pub const fn new(requests: &'static LightChannel, reply: &'static LuxSlot) -> Self {
+        Self { requests, reply }
+    }
+}
+
+impl LightSensors for LightClient {
+    async fn lux(&mut self) -> [Result<f32, SensorFault>; LIGHT_SENSORS] {
+        call(
+            self.requests,
+            self.reply,
+            LightRequest { reply: self.reply },
+        )
+        .await
+    }
+}
+
+/// A [`Magnetorquers`] that drives the coils through whichever service serves the coil channel.
+pub struct CoilClient {
+    requests: &'static CoilChannel,
+    reply: &'static CoilSlot,
+}
+
+impl CoilClient {
+    pub const fn new(requests: &'static CoilChannel, reply: &'static CoilSlot) -> Self {
+        Self { requests, reply }
+    }
+
+    async fn send(&mut self, op: CoilOp) -> [bool; COILS] {
+        let request = CoilRequest {
+            op,
+            reply: self.reply,
+        };
+        call(self.requests, self.reply, request).await
+    }
+}
+
+impl Magnetorquers for CoilClient {
+    async fn available(&mut self) -> [bool; COILS] {
+        self.send(CoilOp::Available).await
+    }
+
+    async fn set_throttles(&mut self, throttles: [f32; COILS]) {
+        self.send(CoilOp::SetThrottles(throttles)).await;
+    }
+
+    async fn set_power(&mut self, on: bool) {
+        self.send(CoilOp::SetPower(on)).await;
     }
 }
 

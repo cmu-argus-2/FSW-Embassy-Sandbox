@@ -6,8 +6,10 @@
 use embassy_embedded_hal::shared_bus::asynch::i2c::I2cDevice;
 
 use crate::power::BoardPower;
+use crate::services::coils::{self, Coils};
 use crate::services::fuel_gauge::{self, Gauge};
 use crate::services::imu::{self, Imu};
+use crate::services::light::{self, Lights};
 use crate::services::power_monitor::{self, Monitor};
 use crate::{I2c0Pins, I2c1Pins, PowerPins, addresses, i2c_bus};
 
@@ -27,6 +29,10 @@ pub struct Hardware {
     pub jetson_pwr: Monitor,
     /// Battery fuel gauge (MAX17205 on I2C1).
     pub fuel_gauge: Gauge,
+    /// The nine light sensors (OPT4003, on both buses).
+    pub lights: Lights,
+    /// The six magnetorquer drivers (DRV8235, on both buses) and the coil enable line.
+    pub coils: Coils,
 }
 
 impl Hardware {
@@ -34,7 +40,7 @@ impl Hardware {
     pub async fn init(power: PowerPins, i2c0: I2c0Pins, i2c1: I2c1Pins) -> Self {
         use addresses::i2c1::{BOARD_PWR, GPS_PWR, JETSON_PWR, RADIO_PWR};
 
-        let power = BoardPower::up(power).await;
+        let mut power = BoardPower::up(power).await;
         let i2c0 = i2c_bus::i2c0(i2c0, &power.powered_up);
         let i2c1 = i2c_bus::i2c1(i2c1, &power.powered_up);
 
@@ -44,6 +50,16 @@ impl Hardware {
         let radio_pwr = power_monitor::init(I2cDevice::new(i2c1), RADIO_PWR).await;
         let jetson_pwr = power_monitor::init(I2cDevice::new(i2c1), JETSON_PWR).await;
         let fuel_gauge = fuel_gauge::init(I2cDevice::new(i2c1)).await;
+        let lights = light::init(|| I2cDevice::new(i2c0), || I2cDevice::new(i2c1)).await;
+        let coil_enable = power
+            .take_coil_enable()
+            .expect("coil enable taken before Hardware::init");
+        let coils = coils::init(
+            coil_enable,
+            || I2cDevice::new(i2c0),
+            || I2cDevice::new(i2c1),
+        )
+        .await;
 
         Self {
             power,
@@ -53,6 +69,8 @@ impl Hardware {
             radio_pwr,
             jetson_pwr,
             fuel_gauge,
+            lights,
+            coils,
         }
     }
 }

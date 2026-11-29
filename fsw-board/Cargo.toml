@@ -28,4 +28,4 @@ assign-resources = { git = "https://github.com/adamgreig/assign-resources", rev 
 # usb-log feature
 embassy-executor = { version = "0.9.0", features = ["defmt"], optional = true }
 embassy-usb = { version = "0.5.1", features = ["defmt"], optional = true }
-defmt-embassy-usbserial = { version = "0.2.1", default-features = false, features = ["buffersize-64"], optional = true }
+defmt-embassy-usbserial = { version = "0.2.1", default-features = false, features = ["buffersize-1024"], optional = true }

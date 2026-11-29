@@ -65,3 +65,42 @@ pub trait FuelGauge {
     /// Every battery value, read together.
     async fn battery(&mut self) -> Result<BatteryReading, SensorFault>;
 }
+
+/// The light sensors, one per face plus a pyramid of four on Z+, each tilted 45° towards one of
+/// the side faces. Discriminants index the readings of [`LightSensors::lux`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LightSensor {
+    XP = 0,
+    XM = 1,
+    YP = 2,
+    YM = 3,
+    ZpXp = 4,
+    ZpYm = 5,
+    ZpXm = 6,
+    ZpYp = 7,
+    ZM = 8,
+}
+
+impl LightSensor {
+    /// Every sensor, in index order.
+    pub const ALL: [Self; LIGHT_SENSORS] = [
+        Self::XP,
+        Self::XM,
+        Self::YP,
+        Self::YM,
+        Self::ZpXp,
+        Self::ZpYm,
+        Self::ZpXm,
+        Self::ZpYp,
+        Self::ZM,
+    ];
+}
+
+pub const LIGHT_SENSORS: usize = 9;
+
+/// The light sensors, read together.
+#[allow(async_fn_in_trait)]
+pub trait LightSensors {
+    /// Illuminance in lux on each sensor, indexed by [`LightSensor`].
+    async fn lux(&mut self) -> [Result<f32, SensorFault>; LIGHT_SENSORS];
+}

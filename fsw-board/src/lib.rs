@@ -23,8 +23,8 @@
 //!
 //! ```ignore
 //! let r = fsw_board::init();
-//! let Hardware { power, imu, .. } = Hardware::init(r.power, r.i2c0, r.i2c1).await;
-//! // move `imu` into the task that owns it; keep `power` alive for the whole program
+//! let Hardware { power, imu, lights, coils, .. } = Hardware::init(r.power, r.i2c0, r.i2c1).await;
+//! // move each device into the task that owns it; keep `power` alive for the whole program
 //! ```
 //!
 //! Binaries must use [`Irqs`] from this crate rather than declaring their own `bind_interrupts!`
